@@ -1,7 +1,14 @@
-# 今の状況（次の会話・毎時の回は、ここから続ける）
+# 状況（要約されても、ここから続けられるように書く）
 
-- 今どこ：
-- 次にやること：
-- 毎回の決まり：game-build の手順書に従う。試しの物は scratchpad に。
-- 確かめ方：`npm test`、`npm run bot`、`node tools/shots.mjs <scratchpad>/shots`
-- 週の上限：始め ○%（get_usage）
+- 上限：週 95%・5時間枠 95%。GitHub への公開は許可ずみ（人の頼み 12/26）。途中で人に聞かず 1.0.0 まで通す。
+- 心臓部：`src/core/`（species 団員・table 舞台・towns 町・sim 公演の物理・run 巡業・player 手さばき・bot 人のまね）。済み。
+- 測り：scratchpad の pow.mjs（`node pow.mjs まっすぐな人 16 run 1`）。同じ物を tools/bot.mjs に入れる。
+- 立体：three.js は `src/vendor/`、形の式は `src/gfx/sdf.js`（purring-parcels と同じ）。
+
+## 次にやること（済んだら消す）
+
+1. 立体（動物21・ころ・客・団長・カラス・大王・舞台・幕・光の筒・粒）
+2. 画面（電光板・応募の列・団員カード・町のポスター・結果・題名・設定・遊び方・図鑑）
+3. 音（行進曲・当てる音階・歓声）
+4. 釣り合い・効き目のテスト・単調さ・写真・でたらめ押し
+5. 公開（Pages）→ 成績表・ふり返り・手順書・記憶

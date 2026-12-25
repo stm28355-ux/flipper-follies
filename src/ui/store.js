@@ -1,5 +1,5 @@
 // 保存（ブラウザに自動）・設定・記録・書き出しと読み込み。?test のときは別の場所に保存する。
-import { SAVE_VERSION } from '../core/game.js';
+import { SAVE_VERSION } from '../core/run.js';
 import { TEST } from './test.js';
 
 const ID = 'flipper-follies';

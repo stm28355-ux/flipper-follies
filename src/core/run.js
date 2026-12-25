@@ -5,6 +5,7 @@ import { TENTS } from './table.js';
 import { TWIST_IDS, BOSSES } from './towns.js';
 import { Show, aimPath } from './sim.js';
 
+export const SAVE_VERSION = 1;
 export const TOWNS = 8, BALLS = 3, SEE = 5, NEXT = 3, BENCH = 4, TICKETS = 2, SKIP_COST = 1, LEAVE = 3, START_COINS = 9;
 export const TARGETS = [20000, 80000, 200000, 300000, 1000000, 2000000, 3000000, 4000000];
 export const BOSS_AT = { 3: 'crow', 7: 'king' };
