@@ -60,14 +60,16 @@ const DLG = `(() => { const d = document.querySelector('[role=dialog]'); return 
 const dlg = new Map(); // 大きさ｜窓 → 場面ごとの幅と高さ。同じ窓が中身（タブ）で大きさを変えていないかを見る（手順27）
 const server = await serve(PORT);
 const prof = join(tmpdir(), `shots-prof-${Date.now()}`);
-let conn = null, bad = 0, scenes = [];
-// 立体の絵は読み込みに 5〜9秒かかるので、大きさごとに1回だけ読み込み、場面は window.__go で切り替える。5つの大きさは同時に撮る
+let conn = null, bad = 0, scenes = [], quickAll = false;
+// 立体の絵は読み込みに 5〜9秒かかるので、画面に window.__go(場面の名前) があれば、大きさごとに1回だけ読み込んで切り替える（なければ場面ごとに読み直す）。5つの大きさは同時に撮る
 async function shoot([w, h, mobile]) {
   const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank', newWindow: true }), p = await attach(conn, targetId), log = [];
   await p.send('Page.enable'); await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile }); await open(p, `${base}/?test`);
+  const quick = (await p.evaluate('typeof window.__go')) === 'function'; quickAll = quick;
   scenes = (await p.evaluate('window.__scenes')).filter((s) => !only || only.includes(s.name));
   for (const sc of scenes) {
-    if (sc.name !== 'start') await p.evaluate(`window.__go('${sc.name}'); 1`); await sleep(700);
+    if (!quick) { await p.evaluate('localStorage.clear()'); await open(p, `${base}/?test=${sc.name}`); } else if (sc.name !== 'start') await p.evaluate(`window.__go('${sc.name}'); 1`);
+    await sleep(quick ? 700 : 300);
     const { data } = await p.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, `${w}x${h}-${sc.name}.png`), Buffer.from(data, 'base64'));
     const q = await p.evaluate(DLG); if (q) { const k = `${w}x${h} 「${q[0]}」`; dlg.set(k, [...(dlg.get(k) ?? []), [sc.name, q[1], q[2]]]); }
     const issues = await p.evaluate(CHECK); bad += issues.length; log.push(`${issues.length ? '×' : '○'} ${w}x${h} ${sc.name}（${sc.note}）${issues.length ? '\n    ' + issues.join('\n    ') : ''}`);
@@ -76,7 +78,7 @@ async function shoot([w, h, mobile]) {
 }
 try {
   conn = await launch({ browser, headless: true, port: 9390, userDataDir: prof });
-  await Promise.all(SIZES.map(shoot));
+  await shoot(SIZES[0]); if (quickAll) await Promise.all(SIZES.slice(1).map(shoot)); else for (const z of SIZES.slice(1)) await shoot(z); // 読み直す形は保存を消すので、同時に走らせない
   for (const [k, l] of dlg) { const dw = Math.max(...l.map((x) => x[1])) - Math.min(...l.map((x) => x[1])), dh = Math.max(...l.map((x) => x[2])) - Math.min(...l.map((x) => x[2])); if (dw > 2 || dh > 2) { bad++; console.log(`× ${k}：窓の大きさが中身で変わる（幅 ${dw}px・高さ ${dh}px：${l.map((x) => `${x[0]} ${x[1]}×${x[2]}`).join('、')}）`); } }
   console.log(`\n写真：${out}（${SIZES.length * scenes.length} 枚）。見つかったこと ${bad} 件`);
 } finally {
