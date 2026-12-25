@@ -14,8 +14,8 @@ export const GRADES = [
   { name: 'かけだし一座', mul: 0.5, coins: 3, note: '目標が低め。はじめての巡業に' },
   { name: '町の人気者', mul: 1, coins: 0, note: 'ふつうの目標' },
   { name: '大一座', mul: 1.8, coins: 2, note: '目標1.8倍。コイン＋2で始まる' },
-  { name: '伝説の一座', mul: 3.5, coins: 4, cap: 1, note: '目標3.5倍。舞台に1匹多く立てる' },
-  { name: '宇宙一', mul: 8, coins: 6, cap: 2, note: '目標8倍。舞台に2匹多く立てる' },
+  { name: '伝説の一座', mul: 3, coins: 4, cap: 1, note: '目標3倍。舞台に1匹多く立てる' },
+  { name: '宇宙一', mul: 6, coins: 6, cap: 2, note: '目標6倍。舞台に2匹多く立てる' },
 ];
 const pick = (r, list) => { const [x, s] = rand(r.rng); r.rng = s; return list[Math.min(list.length - 1, Math.floor(x * list.length))]; };
 const clone = (r) => structuredClone(r);

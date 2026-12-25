@@ -15,7 +15,9 @@
 
 ## 次にやること（済んだら消す）
 
-1. 画面：index.html・style.css・src/ui/（main・dmd・sounds・input・build・sheets・title・book）
-2. 立体の写真を見て直す（動物を並べた写真、試合中の写真）
-3. 釣り合い（団員ごとの有り無し・舞台ごと・格ごと）・効き目のテスト・単調さ・写真・でたらめ押し・下請けの確かめ1回
-4. 公開（Pages）→ 成績表・ふり返り・手順書・記憶
+- 済み（12/26 01:30 ごろ）：画面を全部つないで遊べる（題名→したく→組む→公演→結果→町えらび→まとめ・図鑑・遊び方・設定）。`npm test`・`tools/check.mjs`（本物のマウスで通し）は通る。釣り合いは1回目が済み（かけだし：まっすぐ 14/14・はじめて 11/14、人気者：6/14・2/14・上手 12/14）。
+- 測る道具（scratchpad）：`abl.mjs` 団員1匹の値打ち（ONLY=… で絞る）、`runs.mjs 回数 格 舞台 [1=全員]` 通しの勝率、`tent.mjs` 舞台の比、`stuck.mjs 舞台` 玉が止まる所、`snap.mjs フォルダ 幅x高さ 場面,場面 待ちms port` 写真、`grid.mjs 出力 列 幅 画像…` 並べる、`fps.mjs` 1秒の枚数。
+1. 写真：1366×657・812×375・375×812・1024×768・1920×1080 を見て直す（場面は main.js の scene）
+2. 音の大きさ（tools/sound.mjs）・でたらめ押し（tools/monkey.mjs）・初めての人の目で1区切り遊ぶ
+3. tools/bot.mjs を新しい中身に（--mono の単調さ）、docs/plan.md の2つの表、test/effects
+4. README・版 1.0.0 → 公開（stm28355-ux/flipper-follies、Pages）→ 成績表・ふり返り・顔の一覧・手順書・記憶
