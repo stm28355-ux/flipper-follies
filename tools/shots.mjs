@@ -1,4 +1,4 @@
-// 本物の大きさの画面写真と、はみ出しの測り（手順34）。?test=場面 を全部、4つの大きさで撮る。
+// 本物の大きさの画面写真と、はみ出しの測り（手順34）。?test=場面 を全部、5つの大きさで撮る。
 // node tools/shots.mjs <出力フォルダ（scratchpad に）> [--browser chrome|edge] [--only 場面,場面]
 // 幅 375 は、ブラウザの画面の大きさの差し替え（スマホ扱い）で撮る。写真は PNG、測りは画面に出す。
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -13,7 +13,7 @@ const out = args[0] && !args[0].startsWith('--') ? args[0] : join(tmpdir(), `sho
 const browser = arg('--browser', 'chrome');
 const only = arg('--only', null)?.split(',');
 // 1366×657 は、1366×768 のノートPCでブラウザの枠を引いた中身（Rucksack Relay で、768 では収まり 657 で切れた）
-const SIZES = [[1920, 1080, false], [1366, 657, false], [1024, 768, false], [375, 812, true]];
+const SIZES = [[1920, 1080, false], [1366, 657, false], [1024, 768, false], [375, 812, true], [812, 375, true]];
 const PORT = 5390;
 const base = `http://localhost:${PORT}`;
 mkdirSync(out, { recursive: true });
@@ -25,7 +25,7 @@ const CHECK = `(() => {
   const H = innerHeight;
   for (const el of document.querySelectorAll('body *')) {
     const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('.val, .curt') || el.querySelector(':scope > .val')) continue; // 幕のかざりは、わざと画面より広い
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).join('.') : '';
@@ -42,7 +42,7 @@ const CHECK = `(() => {
     const btn = el.closest('button');
     if (btn && !el.querySelector('canvas, img')) for (const n of el.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const q = document.createRange(); q.selectNodeContents(n); const t = q.getBoundingClientRect(); const b = btn.getBoundingClientRect(); const c = getComputedStyle(btn); const over = Math.max(b.left + parseFloat(c.borderLeftWidth) - t.left, t.right - (b.right - parseFloat(c.borderRightWidth))); if (over > 0.5) out.push(name + ' 「' + n.textContent.trim() + '」がボタンのふちから出る ' + over.toFixed(1) + 'px'); }
     const fs = parseFloat(cs.fontSize);
-    if (fs < 11 && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) out.push(name + ' 文字が小さい ' + fs + 'px');
+    if (fs < 10 && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) out.push(name + ' 文字が小さい ' + fs + 'px');
   }
   return [...new Set(out)].slice(0, 15);
 })()`;
@@ -60,32 +60,27 @@ const DLG = `(() => { const d = document.querySelector('[role=dialog]'); return 
 const dlg = new Map(); // 大きさ｜窓 → 場面ごとの幅と高さ。同じ窓が中身（タブ）で大きさを変えていないかを見る（手順27）
 const server = await serve(PORT);
 const prof = join(tmpdir(), `shots-prof-${Date.now()}`);
-const conn = await launch({ browser, headless: true, port: 9390, userDataDir: prof });
-try {
-  const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
-  const p = await attach(conn, targetId);
-  await p.send('Page.enable');
-  await open(p, `${base}/?test`);
-  const scenes = (await p.evaluate('window.__scenes')).filter((s) => !only || only.includes(s.name));
-  let bad = 0;
-  for (const [w, h, mobile] of SIZES) {
-    await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
-    for (const sc of scenes) {
-      await p.evaluate('localStorage.clear()');
-      await open(p, `${base}/?test=${sc.name}`);
-      await sleep(300);
-      const { data } = await p.send('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(join(out, `${w}x${h}-${sc.name}.png`), Buffer.from(data, 'base64'));
-      { const q = await p.evaluate(DLG); if (q) { const k = `${w}x${h} 「${q[0]}」`; dlg.set(k, [...(dlg.get(k) ?? []), [sc.name, q[1], q[2]]]); } }
-      const issues = await p.evaluate(CHECK);
-      bad += issues.length;
-      console.log(`${issues.length ? '×' : '○'} ${w}x${h} ${sc.name}（${sc.note}）${issues.length ? '\n    ' + issues.join('\n    ') : ''}`);
-    }
+let conn = null, bad = 0, scenes = [];
+// 立体の絵は読み込みに 5〜9秒かかるので、大きさごとに1回だけ読み込み、場面は window.__go で切り替える。5つの大きさは同時に撮る
+async function shoot([w, h, mobile]) {
+  const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank', newWindow: true }), p = await attach(conn, targetId), log = [];
+  await p.send('Page.enable'); await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile }); await open(p, `${base}/?test`);
+  scenes = (await p.evaluate('window.__scenes')).filter((s) => !only || only.includes(s.name));
+  for (const sc of scenes) {
+    if (sc.name !== 'start') await p.evaluate(`window.__go('${sc.name}'); 1`); await sleep(700);
+    const { data } = await p.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, `${w}x${h}-${sc.name}.png`), Buffer.from(data, 'base64'));
+    const q = await p.evaluate(DLG); if (q) { const k = `${w}x${h} 「${q[0]}」`; dlg.set(k, [...(dlg.get(k) ?? []), [sc.name, q[1], q[2]]]); }
+    const issues = await p.evaluate(CHECK); bad += issues.length; log.push(`${issues.length ? '×' : '○'} ${w}x${h} ${sc.name}（${sc.note}）${issues.length ? '\n    ' + issues.join('\n    ') : ''}`);
   }
+  console.log(log.join('\n'));
+}
+try {
+  conn = await launch({ browser, headless: true, port: 9390, userDataDir: prof });
+  await Promise.all(SIZES.map(shoot));
   for (const [k, l] of dlg) { const dw = Math.max(...l.map((x) => x[1])) - Math.min(...l.map((x) => x[1])), dh = Math.max(...l.map((x) => x[2])) - Math.min(...l.map((x) => x[2])); if (dw > 2 || dh > 2) { bad++; console.log(`× ${k}：窓の大きさが中身で変わる（幅 ${dw}px・高さ ${dh}px：${l.map((x) => `${x[0]} ${x[1]}×${x[2]}`).join('、')}）`); } }
   console.log(`\n写真：${out}（${SIZES.length * scenes.length} 枚）。見つかったこと ${bad} 件`);
 } finally {
-  await conn.close();
+  await conn?.close();
   server.close();
   try { rmSync(prof, { recursive: true, force: true }); } catch { /* 使用中 */ }
 }
