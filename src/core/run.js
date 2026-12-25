@@ -7,11 +7,11 @@ import { Show, aimPath } from './sim.js';
 
 export const SAVE_VERSION = 1;
 export const TOWNS = 8, BALLS = 3, SEE = 5, NEXT = 3, BENCH = 4, TICKETS = 2, SKIP_COST = 1, LEAVE = 3, START_COINS = 9;
-export const TARGETS = [20000, 80000, 200000, 300000, 1000000, 2000000, 3000000, 4000000];
+export const TARGETS = [30000, 100000, 240000, 360000, 1000000, 2000000, 3200000, 3800000];
 export const BOSS_AT = { 3: 'crow', 7: 'king' };
 // 巡業の格：上げるほど目標が高い。上の格ほど、出だしの得も1つずつふえる
 export const GRADES = [
-  { name: 'かけだし一座', mul: 0.6, coins: 3, note: '目標が低め。はじめての巡業に' },
+  { name: 'かけだし一座', mul: 0.5, coins: 3, note: '目標が低め。はじめての巡業に' },
   { name: '町の人気者', mul: 1, coins: 0, note: 'ふつうの目標' },
   { name: '大一座', mul: 1.8, coins: 2, note: '目標1.8倍。コイン＋2で始まる' },
   { name: '伝説の一座', mul: 3.5, coins: 4, cap: 1, note: '目標3.5倍。舞台に1匹多く立てる' },
@@ -20,7 +20,7 @@ export const GRADES = [
 const pick = (r, list) => { const [x, s] = rand(r.rng); r.rng = s; return list[Math.min(list.length - 1, Math.floor(x * list.length))]; };
 const clone = (r) => structuredClone(r);
 export const capOf = (r) => Math.min(TENTS[r.tent].pads.length, 5 + r.idx + (GRADES[r.grade].cap ?? 0));
-export const targetOf = (r, idx = r.idx) => { const v = TARGETS[idx] * GRADES[r.grade].mul, k = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / k) * k; };
+export const targetOf = (r, idx = r.idx) => { const v = TARGETS[idx] * GRADES[r.grade].mul * (TENTS[r.tent].mul ?? 1), k = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / k) * k; };
 export const poolOf = (r) => IDS.filter((id) => r.known.includes(id) || SPECIES[id].from <= r.idx);
 export const trainCost = (c) => (c.star >= STAR_MAX ? null : TRAIN[c.star] + (SPECIES[c.id].cost - 4));
 export const worth = (c) => { let n = c.free ? 0 : SPECIES[c.id].cost; for (let s = 1 + (c.gift ?? 0); s < c.star; s++) n += TRAIN[s] + (SPECIES[c.id].cost - 4); return n; };

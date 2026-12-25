@@ -59,7 +59,7 @@ export class Show {
   get star() { return this.bal.find((b) => b.kind === 'star'); }
   value(p) { // 1回の芸の点（光・火・フィーバーの前）
     const sp = p.sp; let v = sp.v;
-    if (sp.byMult) v = sp.v * this.mult; if (sp.copy) v = Math.max(sp.v * STAR_MUL[p.star], this.lastV);
+    if (sp.byMult) v = sp.v * this.mult; if (sp.copy) v = Math.max(sp.v * STAR_MUL[p.star], this.lastV * (sp.copy + (p.star - 1) * 0.25));
     if (sp.third) v = p.hits >= 3 && p.hits % 3 === 0 ? sp.third : 20;
     const m = sp.copy ? 1 : STAR_MUL[p.star];
     return v * m * (1 + p.grow) * p.aura * this.scale * this.valueMul * (this.tw.value ?? 1);
@@ -89,7 +89,7 @@ export class Show {
       if (p.sp.shock && k === 1) { this.ev('shock', { i: p.i }); for (const q of p.near) if (q.left > 0 && !q.sp.shock) this.act(q, null, 1); }
       if (this.tw.popAll && b) this.popcorn(p.x, p.y + 0.3);
     }
-    if (this.fever <= 0 && !this.lamps.has(p.uid)) { this.lamps.add(p.uid); p.lit = true; this.ev('lamp', { i: p.i }); if (this.lamps.size >= this.cast.length) this.startFever(); }
+    if (this.fever <= 0 && !pop && !this.lamps.has(p.uid)) { this.lamps.add(p.uid); p.lit = true; this.ev('lamp', { i: p.i }); if (this.lamps.size >= this.cast.length) this.startFever(); }
     return true;
   }
   startFever() {
@@ -162,7 +162,8 @@ export class Show {
     if (b.held) { this.held(b); return; }
     // 力：重さ・光・風
     let ax = this.wind ?? 0, ay = -G * (this.tw.g ?? 1) * (this.fuwa > 0 ? 0.55 : 1);
-    if (this.in.on && b.kind !== 'pop' && !b.free) { const dx = this.in.x - b.x, dy = this.in.y - b.y, d = hyp(dx, dy) || 1, f = LIGHT.pull * Math.min(1, d / 1.3); ax += (f * dx) / d; ay += clamp((f * dy) / d, -LIGHT.down, LIGHT.up * (this.tw.g ?? 1)); }
+    if (this.in.on && b.kind !== 'pop' && !b.free) { const dx = this.in.x - b.x, dy = this.in.y - b.y, d = hyp(dx, dy) || 1, f = LIGHT.pull * Math.min(1, d / 1.3) * Math.min(1, 0.35 + (0.65 * this.lightR) / LIGHT.r); // 光が縮むと、引く力も弱まる
+       ax += (f * dx) / d; ay += clamp((f * dy) / d, -LIGHT.down, LIGHT.up * (this.tw.g ?? 1)); }
     if (b.kind === 'pop') ay *= 0.8;
     if (b.home) { const p = b.home, dx = p.x - b.x, dy = p.y - b.y, d = hyp(dx, dy); b.vx = (dx / d) * 15; b.vy = (dy / d) * 15; ax = ay = 0; if (p.left <= 0 && d > 1) { b.home = null; b.free = false; } }
     if (b.pierce > 0) { b.pierce -= DT; ax = ay = 0; if (b.pierce <= 0) { b.hitSet = null; b.vx *= 0.5; b.vy *= 0.5; } }
@@ -175,6 +176,7 @@ export class Show {
     // 安全ネット
     if (this.net > 0 && b.y < NET_Y + b.r && b.vy < 0 && b.kind !== 'pop') { b.y = NET_Y + b.r; b.vy = 16.5; b.vx = b.vx * 0.4 + (this.rnd() - 0.5) * 2; this.ev('net', { x: b.x }); if (b.kind === 'star') this.bank(); }
     if (b.y < -1) { b.dead = true; if (b.kind === 'star') this.lost(b); return; }
+    if (b.kind === 'star') { b.still = hyp(b.vx, b.vy) < 0.6 && !this.in.l && !this.in.r ? (b.still ?? 0) + DT : 0; if (b.still > 1.6) { b.still = 0; b.vx += (this.rnd() - 0.5) * 6; b.vy += 7; this.ev('nudge', { x: b.x, y: b.y }); } } // どこかで止まったら、舞台がひとゆれする
     if (b.y < 4) this.flippers(b);
     if (b.y > 4.2) this.meet(b);
     if (this.tw.snow && b.kind === "star") b.r = BALL_R + (b.sn ?? 0) * 0.035;

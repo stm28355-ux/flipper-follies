@@ -13,7 +13,7 @@ export function commit(r, snd) { if (r === app.r) { play('no'); return false; } 
 export function select(sel) { app.sel = sel; drawBuild(); }
 const pips = (n) => `<span class="pips" aria-label="${n}回">${'<i></i>'.repeat(Math.min(12, n))}</span>`;
 const stars = (n) => `<span class="stars">${'★'.repeat(n)}<s>${'★'.repeat(5 - n)}</s></span>`;
-export const sayV = (id, star = 1) => { const s = SPECIES[id]; if (s.third) return `3回目に ${big(s.third * STAR_MUL[star])}`; if (s.copy) return '前の団員と同じ'; if (s.byMult) return `${big(s.v * STAR_MUL[star])}×つなぎ`; return big(s.v * STAR_MUL[star]) + (s.juggle ? '×3回' : ''); };
+export const sayV = (id, star = 1) => { const s = SPECIES[id]; if (s.third) return `3回目に ${big(s.third * STAR_MUL[star])}`; if (s.copy) return `前の団員の×${(s.copy + (star - 1) * 0.25).toFixed(1)}`; if (s.byMult) return `${big(s.v * STAR_MUL[star])}×つなぎ`; return big(s.v * STAR_MUL[star]) + (s.juggle ? '×3回' : ''); };
 function card() {
   const { sel, r } = app; if (!sel) return `<div class="card empty"><b>${r.cast.length < R.capOf(r) ? '右の列から団員をえらんで<br>舞台に置こう' : '団員を押すと<br>稽古・向きが変えられる'}</b><p>違う動物に当てるほど、拍手が倍になる</p></div>`;
   const c = sel.uid != null ? find(sel.uid) : null, id = c ? c.id : r.queue[sel.slot]; if (!id) return ''; const s = SPECIES[id], k = KINDS[s.kind], star = c?.star ?? 1, tc = c && R.trainCost(c), p = app.sh.cast.find((q) => q.uid === c?.uid);

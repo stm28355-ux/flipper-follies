@@ -25,7 +25,7 @@ export class Hand {
       const near = st.y < 4.2 && st.x * sg < 0.35 && st.y > qy - 0.4 && t > 0.12;
       if (!near) { this.plan[s] = null; continue; }
       const v = Math.max(1.5, -st.vy), tc = d / v; this.plan[s] ??= this.rnd() < o.miss ? -9 : 0.035 + this.gauss() * o.err;
-      this.rest = Math.hypot(st.vx, st.vy) < 2.5 ? (this.rest ?? 0) + dt : 0; if (this.rest > 0.35) { this.hold[s] = 0.16; this.rest = 0; }
+      this.rest = Math.hypot(st.vx, st.vy) < 2.5 ? (this.rest ?? 0) + dt : 0; if (this.rest > 0.35 && (t > 0.34 || this.rest > 2.5)) { this.hold[s] = 0.16; this.rest = 0; }
       if (t > 0.3 && tc <= this.plan[s]) this.hold[s] = 0.16;
       if (this.plan[s] === -9 && d < 0.05 && st.vy > -2 && t > 0.45) this.hold[s] = 0.16;
     }

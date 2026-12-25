@@ -8,7 +8,7 @@ const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { 
 const line = (pts, o = {}) => pts.slice(1).map((p, i) => ({ a: pts[i], b: p, e: 0.5, ...o }));
 const mirror = (segs) => segs.flatMap((s) => [s, { ...s, a: [-s.a[0], s.a[1]], b: [-s.b[0], s.b[1]] }]);
 const PI = Math.PI;
-const funnel = mirror(line([[FLIP.x + 0.1, FLIP.y - 0.05], [W, 5.0]], { e: 0.25 }));
+const funnel = mirror(line([[FLIP.x - 0.02, FLIP.y + FLIP.r0 + 0.02], [W, 5.0]], { e: 0.25 }));
 const dome = (r) => [...mirror(line([[W, 5.0], [W, TOP - r]])), ...mirror(line(arc(W - r, TOP - r, r, 0, PI / 2, 7))), ...line([[-(W - r), TOP], [W - r, TOP]])];
 
 export const TENTS = {
@@ -20,14 +20,14 @@ export const TENTS = {
     start: [['kuma', 11], ['zou', 9], ['kan', 1]],
   },
   yama: {
-    name: 'ふたごテント', note: 'まん中の柱で、左と右に分かれる舞台',
+    name: 'ふたごテント', note: 'まん中の柱で、左と右に分かれる舞台', mul: 0.27,
     walls: [...funnel, ...dome(2.4), ...line([[-0.55, 7.0], [0, 6.4], [0.55, 7.0], [0.55, 11.2], [0, 11.8], [-0.55, 11.2], [-0.55, 7.0]], { e: 0.6 })],
     drums: [[-5.0, 5.55], [5.0, 5.55], [0, 14.6]],
     pads: mirror2([[2.3, 6.3], [4.6, 7.6], [2.1, 8.5], [6.0, 9.4], [3.9, 9.9], [2.1, 10.9], [5.7, 11.9], [3.6, 12.3], [1.75, 13.3], [5.0, 14.1]]),
     start: [['pen', 2], ['zou', 8], ['lion', 9]],
   },
   hoshi: {
-    name: 'ほしぞらテント', note: '手前が広くあいた、玉が落ちやすい舞台',
+    name: 'ほしぞらテント', note: '手前が広くあいた、玉が落ちやすい舞台', mul: 0.45,
     walls: [...funnel, ...dome(4.4), ...mirror(line([[4.7, 9.2], [5.5, 7.7]], { e: 0.9 }))],
     drums: [[0, 8.3]],
     pads: [...mirror2([[2.3, 7.4], [3.4, 9.5], [6.0, 10.4], [1.2, 10.4], [2.6, 11.6], [4.8, 12.1], [1.2, 13.3], [3.5, 13.7]]), [0, 11.9], [0, 14.9]],
