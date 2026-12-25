@@ -1,0 +1,16 @@
+{
+  "name": "flipper-follies",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "どっかんサーカス Flipper Follies",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "serve": "node tools/serve.mjs 5300",
+    "bot": "node tools/bot.mjs",
+    "shots": "node tools/shots.mjs",
+    "check": "node tools/check.mjs",
+    "sound": "node tools/sound.mjs",
+    "monkey": "node tools/monkey.mjs"
+  }
+}
