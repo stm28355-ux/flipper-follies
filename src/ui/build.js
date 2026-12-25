@@ -34,7 +34,7 @@ function under(cx, cy) { // 指の下に何があるか
   const c = near(app.sh.cast.map((p) => ({ x: p.px, y: p.y, r: p.sp.r * 0.3, p })), x, y, 0.72); const pads = TENTS[app.r.tent].pads.map(([a, b2], i) => ({ x: a, y: b2, i })), pd = near(pads, x0, y0, 1.05); const q = near(v.slots.map(([a, b2, s], i) => ({ x: a, y: b2, i, s })), x, y, 1.0); return { cast: c?.p, pad: pd?.i ?? null, slot: q && app.r.queue[q.i] && y < (v.tall ? -1.5 : 9) && (v.tall || x > 5.6) ? q.i : null, x: x0, y: y0 };
 }
 export const build = {
-  down(e) { if (app.scr !== 'stage' || app.mode !== 'build') return; const u = under(e.clientX, e.clientY); if (e.button === 2) { if (u.cast) commit(R.toBench(app.r, u.cast.uid), 'put'); return; } press = { u, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, id: e.pointerId }; },
+  down(e) { if (app.scr !== 'stage' || app.mode !== 'build') return; const u = under(e.clientX, e.clientY); if (e.button === 2) { if (u.cast) { app.sel = null; commit(R.toBench(app.r, u.cast.uid), 'put'); } return; } press = { u, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, id: e.pointerId }; },
   move(e) {
     if (app.scr !== 'stage' || app.mode !== 'build') return; if (!press) { if (e.pointerType !== 'touch' && e.target.id === 'stage') { const u = under(e.clientX, e.clientY); app.hover = u; document.body.style.cursor = u.arrow || u.cast || u.slot != null ? 'pointer' : app.sel && u.pad != null ? 'copy' : ''; app.hot = app.sel && !u.cast ? u.pad : null; } return; }
     const u = press.u; if (!press.moved && Math.hypot(e.clientX - press.sx, e.clientY - press.sy) < 9) return; press.moved = true; const [x, y] = app.view.pick(e.clientX, e.clientY, 0.3);
@@ -48,7 +48,7 @@ export const build = {
   },
   cancel() { press = null; app.drag = null; app.hot = null; },
   act(a) {
-    const s = app.sel, r = app.r; if (a === 'skip') { app.sel = null; commit(R.skip(r), 'pick'); note('盤', '見送る'); return; } if (a.startsWith('bsel:')) { const c = r.bench[+a.slice(5)]; if (c) { play('pick'); select(app.sel?.uid === c.uid ? null : { uid: c.uid }); } return; } if (!s) return;
+    const s = app.sel, r = app.r; if (a === 'skip') { app.sel = null; commit(R.skip(r), 'pick'); note('盤', '見送る'); return; } if (a.startsWith('bsel:')) { const c = r.bench[+a.slice(5)]; if (c) { play('pick'); select({ uid: c.uid }); } return; } if (!s) return;
     if (a === 'hire') { const P = TENTS[r.tent].pads, free = P.map((_, i) => i).filter((i) => !r.cast.some((c) => c.pad === i)).sort((i, j) => Math.hypot(P[i][0], P[i][1] - 9.8) - Math.hypot(P[j][0], P[j][1] - 9.8)); putAt(r.cast.length < R.capOf(r) ? free[0] : null, s); }
     if (a === 'train') { if (commit(R.train(r, s.uid), 'train')) { const c = app.sh.cast.find((q) => q.uid === s.uid); app.view.beasts.get(s.uid)?.act(1.8); if (c) { app.view.fx.spark(c.x, 1, 8 - c.y, 24, '#ffd23f', 5, 0.8); app.view.fx.confetti(c.x, 1, 8 - c.y, 14, 6); } note('盤', `稽古:${find(s.uid).id}:${find(s.uid).star}`); } }
     if (a === 'bench') commit(R.toBench(r, s.uid), 'put'); if (a === 'sell') { const id = find(s.uid).id; if (commit(R.sell(r, s.uid), 'coin')) { app.sel = null; drawBuild(); note('盤', `帰す:${id}`); } } if (a === 'turnL') build.turn(1); if (a === 'turnR') build.turn(-1);

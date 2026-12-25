@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { VERSION } from '../src/version.js';
 import { PLAYERS, playThrough } from '../src/core/bot.js';
 
-export const WHO = ['まっすぐな人', '全部盛りの人', '1種類だけの人', '押すだけの人', 'やり直す人', '手がかりだけの人', 'はじめての人'];
+export const WHO = Object.keys(PLAYERS);
 
 // 測った値が空の人を返す（空ならよい）
 export function empty(plan) {
@@ -15,7 +15,7 @@ export function empty(plan) {
 }
 
 test('どの人のボットも、止まらずに回る', () => {
-  for (const who of Object.keys(PLAYERS)) assert.ok(playThrough(1, 100, who).turns > 0, who);
+  for (const who of Object.keys(PLAYERS)) assert.ok(playThrough(1, who, { grade: 0 }).rows.length > 0, who);
 });
 
 test('人のまねのボットの表が埋まっている（1.0.0 から）', { skip: VERSION.startsWith('0.') && '1.0.0 の前' }, () => {

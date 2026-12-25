@@ -42,7 +42,7 @@ const lampsOff = () => hud.querySelectorAll('.lamps i').forEach((i) => i.classLi
 // ---- 流れ ----
 function toStage() { // 町に着いた：組む時から
   const r = app.r; if (r.over) { S.drawEnd(r.over === 'win' && r.grade >= (app.rec.max.grade ?? 0)); setScr('ending'); drawHud(); drawBuild(); return; } if (r.choice) { S.drawTowns(); setScr('towns'); drawHud(); drawBuild(); return; }
-  S.hide(); app.view.setTent(r.tent, TENTS); app.sh = R.makeShow(r); app.view.setQueue(r.queue.slice(0, 8)); app.sel = null; app.mode = 'build'; setScr('stage'); setMood('calm'); drawHud(); drawBuild(); note('盤', `町:${r.idx}:${r.town.boss ?? r.town.twist}:${r.seed}:${r.tent}:${r.grade}`);
+  S.hide(); pops.list.length = 0; app.view.fx.clear(); app.view.setTent(r.tent, TENTS); app.sh = R.makeShow(r); app.view.setQueue(r.queue.slice(0, 8)); app.sel = null; app.mode = 'build'; setScr('stage'); setMood('calm'); drawHud(); drawBuild(); note('盤', `町:${r.idx}:${r.town.boss ?? r.town.twist}:${r.seed}:${r.tent}:${r.grade}`);
 }
 function start(tent, grade) { app.r = R.newRun({ seed: Math.floor(Math.random() * 1e6) + 1, tent, grade, known: Object.keys(app.rec.known) }); see(); persist(); toStage(); addCount(app.rec, 'runs'); }
 const see = () => { for (const id of [...app.r.queue, ...app.r.cast.map((c) => c.id)]) app.rec.seen[id] = 1; };
