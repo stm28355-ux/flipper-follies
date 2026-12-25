@@ -80,7 +80,7 @@ function onEvent(e, sh) {
     case 'flip': play('flip'); break;
     case 'balloon': play('balloon'); pops.act({ ...e, light: e.gold }, app.view); break;
     case 'bossAim': say(sh.boss.kind === 'crow' ? 'カラスがねらっている' : '大王があくびをする', '', 1.2, '#c9a2ff'); break;
-    case 'catch': case 'coin': case 'kid': case 'fire': case 'shock': case 'wake': case 'mute': case 'net': case 'drum': case 'wall': play(e.type); break;
+    case 'catch': case 'coin': case 'kid': case 'fire': case 'shock': case 'wake': case 'mute': case 'net': case 'save': case 'drum': case 'wall': play(e.type); break;
     case 'throw': play(e.pierce ? 'cannon' : 'throw'); if (e.pierce) slowTo(0.35, 0.25); break;
     default: if (c) break;
   }

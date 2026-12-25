@@ -43,7 +43,7 @@ export const STEPS = 24;
 export function goodDir(r, c) {
   const sp = SPECIES[c.id]; if (sp.bar) { const x = TENTS[r.tent].pads[c.pad][0]; return x > 0 ? (Math.PI * 5) / 6 : Math.PI / 6; }
   const sh = new Show({ tent: r.tent, cast: r.cast }), p = sh.cast.find((q) => q.uid === c.uid); if (!p) return Math.PI / 2; let best = Math.PI / 2, bv = -1;
-  for (let k = 1; k < STEPS / 2; k++) { p.dir = (k * 2 * Math.PI) / STEPS; const a = aimPath(sh, p); let v = 0; if (a.hit != null) { const q = sh.cast[a.hit]; v = 10 + (q.id !== c.id ? 5 : 0) + (q.y >= p.y ? 3 : 0) - Math.abs(k - STEPS / 4) * 0.2; } else v = 3 - Math.abs(k - STEPS / 4) * 0.3; if (v > bv) { bv = v; best = p.dir; } }
+  for (let k = 1; k < STEPS / 2; k++) { p.dir = (k * 2 * Math.PI) / STEPS; const a = aimPath(sh, p); let v = 0; if (a.hits) v = a.hits.length * 3 + new Set(a.hits.map((i) => sh.cast[i].id)).size * 3; else if (a.hit != null) { const q = sh.cast[a.hit]; v = 10 + (q.id !== c.id ? 5 : 0) + (q.y >= p.y ? 3 : 0) - Math.abs(k - STEPS / 4) * 0.2; } else v = 3 - Math.abs(k - STEPS / 4) * 0.3; if (v > bv) { bv = v; best = p.dir; } }
   return best;
 }
 export const canBuy = (r, i) => !r.over && i < SEE && r.queue[i] && r.coins >= SPECIES[r.queue[i]].cost && (r.cast.length < capOf(r) || r.bench.length < BENCH);

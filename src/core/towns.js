@@ -5,7 +5,7 @@ export const TWISTS = {
   wind: { name: '風の町', icon: 'wind', wind: 7, text: '横風が玉を流す。風の間は点が1.5倍' },
   dark: { name: 'まっくら町', icon: 'moon', light: 4, dark: true, text: '光の外は見えない。光の中の芸は4倍' },
   snow: { name: '雪の町', icon: 'snow', snow: true, text: '当てるほど玉が雪でふくらみ、点もふえる' },
-  fuwa: { name: 'お月さまの町', icon: 'star', g: 0.62, text: '玉がふわふわ落ちる。ひと打ちが長い' },
+  fuwa: { name: 'お月さまの町', icon: 'star', g: 0.6, up: 5, text: '玉がふわふわ。光で上へ持ち上げられる' },
   twins: { name: 'ふたごの町', icon: 'twins', twins: true, text: 'ちびころ2匹が、いつもいっしょに出る' },
   pop: { name: 'おかしの町', icon: 'pop', popAll: true, value: 0.8, text: 'だれに当ててもポップコーンが出る。点は0.8倍' },
   king: { name: '王さまの町', icon: 'crown', mult: 2, stamina: -1, text: 'つなぎが3倍から始まる。団員は1回早くつかれる' },

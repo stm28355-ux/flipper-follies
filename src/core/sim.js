@@ -48,7 +48,7 @@ export class Show {
     for (const p of this.cast) {
       p.near = this.cast.filter((q) => near(p, q));
       p.aura = p.near.reduce((m, q) => m * (1 + (q.sp.aura ?? 0) * (1 + (q.star - 1) * 0.25)), 1);
-      p.max = p.sp.s + p.near.reduce((m, q) => m + (q.sp.feed ? q.sp.feed + (q.star - 1) : 0), 0) + (this.tw.stamina ?? 0); if (p.sp.third) p.max = Math.max(3, p.max); p.max = Math.max(1, p.max);
+      p.max = p.sp.s + (this.tw.stamina ?? 0); if (p.sp.third) p.max = Math.max(3, p.max); p.max = Math.max(1, p.max);
       const o = old.find((q) => q.uid === p.uid); if (o && this.lamps.has(o.uid)) p.lit = true;
     }
     this.lamps = new Set(this.cast.filter((p) => p.lit).map((p) => p.uid));
@@ -71,7 +71,7 @@ export class Show {
     if (p.mute) { p.mute = false; this.ev('wake', { i: p.i }); return true; }
     const pop = b?.kind === 'pop';
     if (p.left <= 0) return false;
-    if (!pop) { p.left--; p.hits++; }
+    if (!pop) { if (b) p.left--; p.hits++; } // 腹つづみや花火でした芸では、つかれない
     const isNew = !this.set.has(p.id); this.set.add(p.id);
     if (p.sp.plus && !pop && !p.plused) { this.plus += p.sp.plus; p.plused = true; }
     const base = this.value(p); let v = base * k * (pop ? 0.25 : 1);
@@ -114,7 +114,7 @@ export class Show {
   finish(how) { this.over = how; this.phase = 'over'; this.ev(how); }
   drop() { // ブランコから手をはなす
     if (this.phase !== 'wait' || !this.cast.length) return false;
-    const [x, y] = this.trapeze(); this.bal = [this.mk('star', x, y, Math.cos(this.swing) * 3.2, -1)]; this.phase = 'play'; this.net = SAVE_SEC; this.stat.airs++;
+    const [x, y] = this.trapeze(); this.bal = [this.mk('star', x, y, Math.cos(this.swing) * 3.2, -1)]; this.phase = 'play'; this.net = SAVE_SEC; this.stat.airs++; this.saves = this.cast.flatMap((p) => Array(p.sp.save ? p.sp.save + Math.floor((p.star - 1) / 2) : 0).fill(p.i));
     this.refill(); this.set.clear(); this.pot = 0; this.plus = 0; this.airT = 0; if (this.tw.twins) for (const s of [-1, 1]) this.kid(s * 3, TOP - 1.4, 0, 0);
     this.ev('drop', { x, y }); return true;
   }
@@ -163,18 +163,19 @@ export class Show {
     // 力：重さ・光・風
     let ax = this.wind ?? 0, ay = -G * (this.tw.g ?? 1) * (this.fuwa > 0 ? 0.55 : 1);
     if (this.in.on && b.kind !== 'pop' && !b.free) { const dx = this.in.x - b.x, dy = this.in.y - b.y, d = hyp(dx, dy) || 1, f = LIGHT.pull * Math.min(1, d / 1.3) * Math.min(1, 0.35 + (0.65 * this.lightR) / LIGHT.r); // 光が縮むと、引く力も弱まる
-       ax += (f * dx) / d; ay += clamp((f * dy) / d, -LIGHT.down, LIGHT.up * (this.tw.g ?? 1)); }
+       ax += (f * dx) / d; ay += clamp((f * dy) / d, -LIGHT.down, this.tw.up ?? LIGHT.up); }
     if (b.kind === 'pop') ay *= 0.8;
     if (b.home) { const p = b.home, dx = p.x - b.x, dy = p.y - b.y, d = hyp(dx, dy); b.vx = (dx / d) * 15; b.vy = (dy / d) * 15; ax = ay = 0; if (p.left <= 0 && d > 1) { b.home = null; b.free = false; } }
-    if (b.pierce > 0) { b.pierce -= DT; ax = ay = 0; if (b.pierce <= 0) { b.hitSet = null; b.vx *= 0.5; b.vy *= 0.5; } }
+    if (b.pierce > 0) { b.pierce = b.vy < 0 && b.y < 7 ? 0 : b.pierce - DT; ax = ay = 0; if (b.pierce <= 0) { b.hitSet = null; b.vx *= 0.3; b.vy *= 0.3; } }
     b.vx += ax * DT; b.vy += ay * DT; const sp = hyp(b.vx, b.vy), vm = b.pierce > 0 ? 26 : VMAX; if (sp > vm) { b.vx *= vm / sp; b.vy *= vm / sp; }
     b.x += b.vx * DT; b.y += b.vy * DT;
     // 壁・太鼓
-    for (const s of this.walls) { if (b.x < s.x0 || b.x > s.x1 || b.y < s.y0 || b.y > s.y1) continue; segPt(b.x, b.y, s.a[0], s.a[1], s.b[0], s.b[1]); const qx = QX, qy = QY, dx = b.x - qx, dy = b.y - qy, d = hyp(dx, dy); if (d < b.r && d > 1e-6) { const nx = dx / d, ny = dy / d; b.x = qx + nx * b.r; b.y = qy + ny * b.r; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= (1 + s.e) * vn * nx; b.vy -= (1 + s.e) * vn * ny; b.free = false; b.home = null; if (b.pierce > 0) b.pierce = 0.001; if (vn < -4 && b.kind !== 'pop') this.ev('wall', { x: qx, y: qy, v: -vn }); } } }
-    b.x = clamp(b.x, -W + b.r * 0.6, W - b.r * 0.6); if (b.y > TOP - b.r) { b.y = TOP - b.r; b.vy = -Math.abs(b.vy) * 0.5; }
+    for (const s of this.walls) { if (b.x < s.x0 || b.x > s.x1 || b.y < s.y0 || b.y > s.y1) continue; segPt(b.x, b.y, s.a[0], s.a[1], s.b[0], s.b[1]); const qx = QX, qy = QY, dx = b.x - qx, dy = b.y - qy, d = hyp(dx, dy); if (d < b.r && d > 1e-6) { const nx = dx / d, ny = dy / d; b.x = qx + nx * b.r; b.y = qy + ny * b.r; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { const e = b.pierce > 0 ? 1 : s.e; b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; b.free = false; b.home = null; if (b.pierce > 0) { b.hitSet?.clear(); if (b.y < 5.5) b.pierce = 0.001; } if (vn < -4 && b.kind !== 'pop') this.ev('wall', { x: qx, y: qy, v: -vn }); } } }
+    b.x = clamp(b.x, -W + b.r * 0.6, W - b.r * 0.6); if (b.y > TOP - b.r) { b.y = TOP - b.r; b.vy = -Math.abs(b.vy) * (b.pierce > 0 ? 1 : 0.5); b.hitSet?.clear(); }
     this.tent.drums.forEach(([x, y], k) => { const dx = b.x - x, dy = b.y - y; if (dx > 1 || dx < -1 || dy > 1 || dy < -1) return; const d = hyp(dx, dy); if (d < b.r + 0.55 && d > 1e-6) { const nx = dx / d, ny = dy / d; b.x = x + nx * (b.r + 0.55); b.y = y + ny * (b.r + 0.55); this.kick(b, nx, ny, 10.5); b.free = false; if (b.kind !== 'pop') this.ev('drum', { k, x, y }); } });
     // 安全ネット
     if (this.net > 0 && b.y < NET_Y + b.r && b.vy < 0 && b.kind !== 'pop') { b.y = NET_Y + b.r; b.vy = 16.5; b.vx = b.vx * 0.4 + (this.rnd() - 0.5) * 2; this.ev('net', { x: b.x }); if (b.kind === 'star') this.bank(); }
+    if (b.y < 0.6 && b.vy < 0 && b.kind === 'star' && this.saves.length) { const i = this.saves.shift(), to = this.cast[i]; b.y = 0.6; b.vy = 18.5; b.vx = clamp((to.x - b.x) * 0.6, -5, 5); this.ev('save', { i, x: b.x, y: 0.8 }); } // もこべん：つなぎを切らずに投げ返す
     if (b.y < -1) { b.dead = true; if (b.kind === 'star') this.lost(b); return; }
     if (b.kind === 'star') { b.still = hyp(b.vx, b.vy) < 0.6 && !this.in.l && !this.in.r ? (b.still ?? 0) + DT : 0; if (b.still > 1.6) { b.still = 0; b.vx += (this.rnd() - 0.5) * 6; b.vy += 7; this.ev('nudge', { x: b.x, y: b.y }); } } // どこかで止まったら、舞台がひとゆれする
     if (b.y < 4) this.flippers(b);
@@ -200,7 +201,7 @@ export class Show {
       const dx = b.x - cx, dy = b.y - cy, d = hyp(dx, dy), R = b.r + sp.r;
       if (b.ghost === p.i) { if (d > R + 0.05) b.ghost = -1; continue; }
       if (d >= R || d < 1e-6) { continue; }
-      if (b.pierce > 0) { if (b.hitSet && !b.hitSet.has(p.i)) { b.hitSet.add(p.i); this.act(p, b); } continue; }
+      if (b.pierce > 0) { if (b.hitSet && !b.hitSet.has(p.i)) { b.hitSet.add(p.i); this.act(p, b, 2); } continue; }
       if (p.left <= 0 && !p.mute) continue; // つかれた団員は、玉が通りぬける
       if ((b.cd[p.i] ?? -1) > this.t) continue; b.cd[p.i] = this.t + (sp.pass ? 0.5 : 0.1);
       const wasMute = p.mute; if (b.kind === 'pop' && b.popHit === p.i && this.t < b.popT) continue; b.popHit = p.i; b.popT = this.t + 0.4;
@@ -226,6 +227,11 @@ export class Show {
 // 投げる向きの線（光・風なし。壁に当たるまで。途中の団員も見る）
 export function aimPath(show, p, n = 260) {
   const pts = [], sp = p.sp, g = sp.pierce ? 0 : G * (show.tw.g ?? 1); let x = p.x, y = p.y, vx = Math.cos(p.dir) * sp.throw, vy = Math.sin(p.dir) * sp.throw, hit = null; const h = 1 / 120;
+  if (sp.pierce) { const hits = new Set(); // 大砲：壁ではね返りながら、当たった団員を数える
+    for (let i = 0; i * h < sp.pierce && !(vy < 0 && y < 7); i++) { x += vx * h; y += vy * h; if (Math.abs(x) > W - BALL_R) { x = Math.sign(x) * (W - BALL_R); vx = -vx; } if (y > TOP - BALL_R) { y = TOP - BALL_R; vy = -Math.abs(vy); }
+      for (const s of show.walls) { segPt(x, y, s.a[0], s.a[1], s.b[0], s.b[1]); const nx = x - QX, ny = y - QY, d = hyp(nx, ny); if (d < BALL_R && d > 1e-6) { const vn = (vx * nx + vy * ny) / d; x = QX + (nx / d) * BALL_R; y = QY + (ny / d) * BALL_R; if (vn < 0) { vx -= (2 * vn * nx) / d; vy -= (2 * vn * ny) / d; } } }
+      for (const q of show.cast) if (q.i !== p.i && hyp(q.px - x, q.y - y) < BALL_R + q.sp.r) hits.add(q.i); if (i % 4 === 0) pts.push([x, y]); }
+    return { pts, hit: null, hits: [...hits] }; }
   for (let i = 0; i < n; i++) { vy -= g * h; x += vx * h; y += vy * h; if (i % 5 === 0) pts.push([x, y]); if (sp.pierce && i * h > sp.pierce) break; let stop = Math.abs(x) > W - 0.3 || y > TOP - 0.3 || y < 3; for (const s of show.tent.walls) { segPt(x, y, s.a[0], s.a[1], s.b[0], s.b[1]); if (hyp(x - QX, y - QY) < BALL_R) stop = true; } if (!sp.pierce) for (const q of show.cast) if (q.i !== p.i && hyp(q.px - x, q.y - y) < BALL_R + q.sp.r) { hit = q; stop = true; } if (stop) break; }
   pts.push([x, y]); return { pts, hit: hit?.i ?? null };
 }
