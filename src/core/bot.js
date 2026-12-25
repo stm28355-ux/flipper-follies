@@ -45,12 +45,12 @@ export const PLAYERS = {
   手がおそい人: { build: 'まっすぐ', hand: 'だめ' },
   上手な人: { build: '手がかり', hand: 'うまい' },
 };
-// opt.free：目標に届かなくても先へ進み、3玉ぶんの点（力）を測る
+// opt.stop(r)：true を返した所で止める（画面の確かめの場面を作る）。opt.free：目標に届かなくても先へ進み、3玉ぶんの点（力）を測る
 export function playThrough(seed = 1, who = 'まっすぐな人', opt = {}) {
   const { build, hand } = PLAYERS[who]; let r = R.newRun({ seed, tent: opt.tent ?? 'maru', grade: opt.grade ?? 1, known: opt.known ?? [] }), s = seed * 101; const rows = [];
   while (!r.over) {
     if (r.choice) { const [x, s2] = rand(s); s = s2; r = R.pickTown(r, x < 0.5 ? 0 : 1); }
-    r = BUILDS[build](r); const sh = R.makeShow(r, opt.free ? { target: 1e15 } : {}); playShow(sh, new Hand(hand, seed * 7 + r.idx + r.tries * 100));
+    r = BUILDS[build](r); if (opt.stop?.(r)) break; const sh = R.makeShow(r, opt.free ? { target: 1e15 } : {}); playShow(sh, new Hand(hand, seed * 7 + r.idx + r.tries * 100));
     rows.push({ idx: r.idx, twist: r.town.twist, power: sh.score, n: r.cast.length, sec: sh.stat.playT, best: sh.stat.best, mult: sh.stat.bestMult, fevers: sh.stat.fevers, coins: r.coins, by: sh.stat.bySpecies, cast: r.cast.map((c) => `${c.id}${c.star}`) });
     if (opt.free) { sh.over = 'win'; sh.target = R.targetOf(r); sh.balls = 1; sh.score = Math.max(sh.score, sh.target); }
     r = R.finish(r, sh);

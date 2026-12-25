@@ -2,15 +2,22 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="動物の団員を舞台に並べて、自分だけのピンボール台を作る。スポットライトで玉を導き、客席を総立ちにする。">
+<meta name="theme-color" content="#7d1f45">
 <title>どっかんサーカス Flipper Follies</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 30 14V29H2V14Z' fill='%23e8383f' stroke='%232a1733' stroke-width='2'/%3E%3Cpath d='M16 3 20 14V29H12V14Z' fill='%23fff1d6'/%3E%3Ccircle cx='16' cy='21' r='6' fill='%23ff9d3a' stroke='%232a1733' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
-<!-- 仮の画面。骨組み（どこに何を置くか）は入れていない。docs/plan.md の「画面の顔」を決めてから、ここに描く。
-     決めたら data-face に一言を書く（none のまま 0.2.0 に上げるとテストが止める） -->
-<body data-screen="start" data-face="none">
-<div id="app"></div>
+<body data-screen="title" data-face="テントの中の丸い舞台が真ん中、まわりが客席。上に電光板、右に応募の列">
+<canvas id="stage" aria-label="サーカスの舞台"></canvas>
+<canvas id="fx2d"></canvas>
+<div id="hud" hidden></div>
+<div id="build" hidden></div>
+<div id="sheet" hidden></div>
+<div id="title"></div>
 <div id="dialog-root"></div>
+<div id="vcur" hidden></div>
 <script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

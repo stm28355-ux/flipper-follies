@@ -1,13 +1,19 @@
-// 遊び方と用語集の中身（手順10）。図が先、文は3行まで。数は表から作る。
-// 画面に依らない文字列だけなので、node のテストで中身を確かめられる（test/glossary.test.js）。
-// 図は、ゲームの本物の絵か、画面の小さな見本を使う（丸を輪に並べた図を、前のゲームから使い回さない）。
-import { ACTS } from '../core/game.js';
-import { line, range } from './format.js';
-
-const sample = () => '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="none" stroke="currentColor"/></svg>';
-
-// 分類 → 項目。項目は { id, name, fig: () => HTML, text: [最大3行] }。先頭は遊びのひとまわり
-export const GLOSSARY = [
-  { cat: '遊び方', items: [{ id: 'cycle', name: 'ひとまわり', fig: sample, text: ['（遊びのひとまわりを、図と3行で）'] }] },
-  { cat: '行動', items: Object.entries(ACTS).map(([id, a]) => ({ id, name: a.name, fig: sample, text: [line(a.name, `${range(a.gain[0], a.gain[1])} 点`)] })) },
+// 遊び方。図（本物の絵と印）と、短い文。先頭は遊びのひとまわり。文の数字は core の表から作る
+import { SPECIES, KINDS, IDS } from '../core/species.js';
+import { TWISTS } from '../core/towns.js';
+import { FEVER, LIGHT, ROULETTE } from '../core/sim.js';
+import { TICKETS } from '../core/run.js';
+const pic = (a, id, x, y, s = 44, o = '') => `<image href="${a.pic[id] ?? ''}" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" ${o}/>`;
+const svg = (h, w = 320, hh = 200) => `<svg viewBox="0 0 ${w} ${hh}">${h}</svg>`; const T = (x, y, s, c = '#fff', z = 14, al = 'middle') => `<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-weight="900" text-anchor="${al}">${s}</text>`;
+const bg = '<rect width="320" height="200" rx="14" fill="#2a2468"/>', flip = (x = 160, y = 180, up) => `<path d="M${x - 52} ${y - 14}L${x - 14} ${y + (up ? -26 : 4)}M${x + 52} ${y - 14}L${x + 14} ${y + 4}" stroke="#e8383f" stroke-width="10" stroke-linecap="round"/>`, light = (x, y, r = 40) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe9a8" opacity=".35" stroke="#fff3c4" stroke-width="2"/>`, arrow = (d, c = '#fff') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+export const TERMS = [
+  { id: 'loop', name: 'ひとまわり', fig: (a) => svg(`${bg}${light(212, 58)}${pic(a, 'kuma', 100, 70)}${pic(a, 'zou', 212, 58)}${pic(a, 'pen', 158, 108)}${arrow('M146 160C90 130 80 110 98 92M108 58C140 30 180 30 200 46M212 82C205 110 190 112 176 110M150 128C146 140 146 150 150 160', '#ffb52e')}${pic(a, 'koro', 152, 158, 26)}${flip()}${T(40, 150, '①打つ', '#ffc93c')}${T(262, 104, '②光で導く', '#ffe9a8')}${T(54, 34, '③違う子に', '#fff')}${T(248, 186, '④受けて拍手', '#7dff8a')}`), lines: ['玉（ころ）を打ち上げ、団員に当てて拍手をためる。', '<b>違う動物</b>に当てるほど、倍になる。', 'フリッパーで受けると、ためた拍手×倍が入る。目標に届けば<b>客席が総立ち</b>。'] },
+  { id: 'light', name: '光', fig: (a) => svg(`${bg}${light(214, 74, 48)}${pic(a, 'kaba', 214, 74, 60)}${pic(a, 'koro', 80, 120, 34)}${arrow('M100 112C130 96 150 88 174 82', '#ffe14d')}${T(214, 146, `光の中は ×${LIGHT.mul}`, '#ffe9a8', 17)}${T(78, 160, '光へ曲がる', '#fff')}`), lines: ['玉が上にいる間は、<b>光を動かす時間</b>。玉は光の方へ曲がる。', `光の中で芸をすると、点が<b>${LIGHT.mul}倍</b>。`, '同じ所を照らしつづけると、光は縮む。次の団員へ動かそう。'] },
+  { id: 'mult', name: 'つなぎ', fig: (a) => svg(`${bg}${['kuma', 'zou', 'pen', 'lion'].map((k, i) => `${pic(a, k, 46 + i * 76, 66, 54)}${T(46 + i * 76, 116, `×${i + 1}`, ['#fff', '#6fe3ff', '#7dff8a', '#ff5fa2'][i], 20)}`).join('')}${T(160, 160, 'ためた 5,000 × 4 ＝ 20,000', '#ffb020', 18)}`), lines: ['1回の打ち上げで当てた<b>動物の種類の数</b>が、そのまま倍になる。同じ動物は何匹いても1つ。', 'フリッパーに触れた時に取れる。玉を落とすと、倍なしの分だけ入る。', '団員の足もとの黄色い玉は、つかれるまでの回数。なくなると玉が通りぬけ、フリッパーに触れると戻る。'] },
+  { id: 'fever', name: '大団円', fig: (a) => svg(`${bg}<path d="M0 176H320" stroke="#7dffe0" stroke-width="5" stroke-dasharray="6 5"/>${['kuma', 'zou', 'pen', 'kan'].map((k, i) => `<circle cx="${70 + i * 60}" cy="48" r="24" fill="#ffe14d"/>${pic(a, k, 70 + i * 60, 48, 40)}`).join('')}${T(160, 112, `点 ×${FEVER.mul}　${FEVER.sec}秒`, '#ff5fa2', 24)}${T(160, 148, '落ちない網つき', '#7dffe0', 16)}`), lines: ['舞台の<b>全員に1回ずつ</b>当てると、大団円。上のランプが全部光るのが合図。', `${FEVER.sec}秒の間、点が${FEVER.mul}倍で、玉も落ちない。`, `くじで1つおまけ：${ROULETTE.map((r) => r.name).join('・')}`] },
+  { id: 'kind', name: '団員', fig: (a) => svg(`${bg}${Object.entries(KINDS).map(([k, v], i) => { const id = { hane: 'kuma', nage: 'zou', kugu: 'lion', fuya: 'risu', sasa: 'tanu' }[k]; return `<circle cx="${36 + i * 62}" cy="70" r="27" fill="none" stroke="${v.color}" stroke-width="5"/>${pic(a, id, 36 + i * 62, 68, 46)}${T(36 + i * 62, 122, v.name, v.color, 13)}`; }).join('')}`), lines: Object.values(KINDS).map((v) => `<b style="color:${v.color}">${v.name}</b>　${v.note}`) },
+  { id: 'aim', name: '向き', fig: (a) => svg(`${bg}${pic(a, 'zou', 80, 130, 60)}${arrow('M96 104C120 50 170 30 214 66', '#7fd0ff')}${pic(a, 'saru', 226, 84, 54)}<path d="M98 108l14-22 10 14z" fill="#ffe14d" stroke="#2a1733" stroke-width="2"/>${T(160, 182, '点線の通りに飛んでいく', '#fff')}`), lines: ['「なげる」団員は、点線の通りに玉を投げる。ほかの団員へ届くように向きを決めよう。', '黄色い矢印を引っぱるか、カードの ↺ ↻、キーの Q・E で回せる。', '投げられた玉は、何かに当たるまで光に引かれない。'] },
+  { id: 'town', name: '町', fig: (a) => svg(`${bg}${Object.entries(TWISTS).filter(([k]) => k !== 'none').slice(0, 8).map(([, t], i) => `${T(82 + (i % 2) * 156, 34 + Math.floor(i / 2) * 42, t.name, ['#ffc93c', '#6fe3ff', '#ff8fbf', '#7dff8a'][i % 4], 15)}`).join('')}`), lines: ['8つの町を回る。町ごとに、やっかいで<b>おいしい</b>しかけがある。', '4つ目と8つ目には親分がいて、団員をだまらせる。玉を当てると元気になる。', `失敗しても、アンコール券が${TICKETS}枚。その町をやり直せる。`] },
+  { id: 'ctrl', name: '操作', fig: () => svg(`${bg}<rect x="42" y="34" width="70" height="100" rx="34" fill="#fff1d6" stroke="#2a1733" stroke-width="3"/><path d="M77 34v44M42 78h70" stroke="#2a1733" stroke-width="3"/>${T(60, 62, '左', '#e8383f', 15)}${T(95, 62, '右', '#e8383f', 15)}${T(77, 162, '動かす＝光', '#ffe9a8')}<g fill="#fff1d6" stroke="#2a1733" stroke-width="3"><rect x="164" y="60" width="38" height="36" rx="8"/><rect x="210" y="60" width="38" height="36" rx="8"/></g>${T(183, 84, '←', '#2a1733', 18)}${T(229, 84, '→', '#2a1733', 18)}${T(206, 124, 'フリッパー', '#fff')}${T(206, 162, 'A・D でも', '#a79fff')}`), lines: ['マウスを動かすと光、<b>左クリック・右クリック</b>で左右のフリッパー。', 'キーは ← →、A D。スマホは画面の下の左右を押す。上をなぞると光。', 'コントローラーは左の棒が光、LB・RB がフリッパー。'] },
 ];
+export const LISTED = IDS.map((id) => SPECIES[id].name);

@@ -49,7 +49,7 @@ const CHECK = `(() => {
 
 async function open(p, url) {
   await p.send('Page.navigate', { url });
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 400; i++) {
     await sleep(100);
     try { if (await p.evaluate('window.__ready === true && document.readyState === "complete"')) return; } catch { /* 読み込み中 */ }
   }
